@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AB Calculus Escape Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+:root{--bg:#0a0e1a;--surf:#111827;--surf2:#1a2235;--bord:rgba(255,255,255,0.08);--bordb:rgba(255,255,255,0.15);--txt:#f0f4ff;--muted:#8892a4;--acc:#4f8ef7;--acc-d:rgba(79,142,247,0.12);--grn:#22d3a0;--grn-d:rgba(34,211,160,0.12);--red:#f87171;--red-d:rgba(248,113,113,0.12);--amb:#fbbf24;--amb-d:rgba(251,191,36,0.12);--pur:#a78bfa;--pur-d:rgba(167,139,250,0.12);--mono:'Space Mono',monospace;--sans:'DM Sans',sans-serif;--r:10px;--rl:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);min-height:100vh;line-height:1.6}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 20% 10%,rgba(79,142,247,.06) 0%,transparent 70%),radial-gradient(ellipse 40% 30% at 80% 80%,rgba(167,139,250,.05) 0%,transparent 70%);pointer-events:none;z-index:0}
+.app{max-width:720px;margin:0 auto;padding:2rem 1.5rem 4rem;position:relative;z-index:1}
+.screen{display:none}.screen.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.anim{animation:fadeUp .35s ease both}
+
+/* buttons */
+button{background:var(--acc);border:none;border-radius:var(--r);color:#fff;cursor:pointer;font-family:var(--sans);font-size:14px;font-weight:500;padding:10px 18px;transition:opacity .15s,transform .1s;display:inline-flex;align-items:center;gap:6px}
+button:hover{opacity:.88}button:active{transform:scale(.97)}
+button.ghost{background:var(--surf2);border:1px solid var(--bordb);color:var(--muted)}
+button.ghost:hover{color:var(--txt)}
+button.danger{background:rgba(248,113,113,.15);border:1px solid rgba(248,113,113,.3);color:var(--red)}
+button.sm{font-size:12px;padding:7px 13px}
+
+/* inputs */
+input[type=text],input[type=number],select,textarea{background:var(--surf);border:1px solid var(--bordb);border-radius:var(--r);color:var(--txt);font-family:var(--sans);font-size:14px;padding:9px 13px;outline:none;transition:border-color .2s;width:100%}
+input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{border-color:var(--acc)}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+select option{background:var(--surf2)}
+textarea{resize:vertical;min-height:60px}
+
+/* splash */
+.splash{text-align:center;padding:2.5rem 1rem 2rem}
+.splash-icon{font-size:44px;color:var(--acc);display:block;margin-bottom:12px}
+.splash-title{font-family:var(--mono);font-size:28px;font-weight:700;letter-spacing:-.5px;margin-bottom:6px}
+.splash-title span{color:var(--acc)}
+.splash-sub{font-size:14px;color:var(--muted);margin-bottom:2rem;line-height:1.7}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:2rem}
+.feat{background:var(--surf);border:1px solid var(--bord);border-radius:var(--r);padding:1rem;text-align:left}
+.feat i{font-size:20px;color:var(--acc);display:block;margin-bottom:8px}
+.feat-t{font-size:13px;font-weight:500;color:var(--txt)}
+.feat-d{font-size:12px;color:var(--muted);margin-top:2px}
+.name-row{display:flex;gap:8px;justify-content:center;margin-bottom:10px}
+.name-row input{width:200px}
+.splash-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+
+/* hud */
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.hc{background:var(--surf);border:1px solid var(--bord);border-radius:var(--r);padding:9px 12px}
+.hc-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.hc-val{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--txt);line-height:1}
+.hc-val.danger{color:var(--red)}.hc-val.warn{color:var(--amb)}.hc-val.good{color:var(--grn)}
+.lives{display:flex;gap:3px;margin-top:3px}
+.lv{font-size:15px;color:var(--red)}.lv.lost{color:rgba(255,255,255,.1)}
+
+/* stage map */
+.smap{display:flex;align-items:center;margin-bottom:1.25rem;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.smap::-webkit-scrollbar{display:none}
+.sdot{width:28px;height:28px;border-radius:50%;border:1px solid var(--bordb);background:var(--surf);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--muted);flex-shrink:0;transition:all .3s}
+.sdot.done{background:var(--grn);border-color:var(--grn);color:#0a0e1a}
+.sdot.active{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 0 10px rgba(79,142,247,.4)}
+.sline{flex:1;min-width:8px;height:1px;background:var(--bord)}
+.sline.done{background:var(--grn)}
+
+/* puzzle cards */
+.pcard{background:var(--surf);border:1px solid var(--bord);border-radius:var(--rl);padding:1.25rem;margin-bottom:.75rem;transition:border-color .3s}
+.pcard.active-c{border-color:var(--acc);box-shadow:0 0 18px rgba(79,142,247,.08)}
+.pcard.solved-c{border-color:var(--grn)}
+.pcard.locked-c{opacity:.4}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.card-meta{display:flex;flex-direction:column;gap:3px}
+.card-num{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.topic-pill{display:inline-block;font-size:11px;font-weight:500;padding:2px 9px;border-radius:99px}
+.p-lim{background:var(--pur-d);color:var(--pur)}.p-der{background:var(--acc-d);color:var(--acc)}
+.p-int{background:var(--grn-d);color:var(--grn)}.p-ftc{background:var(--amb-d);color:var(--amb)}
+.p-opt{background:var(--red-d);color:var(--red)}.p-mvt{background:rgba(255,255,255,.06);color:var(--muted)}
+.p-rel{background:rgba(251,146,60,.12);color:#fb923c}.p-cus{background:rgba(167,139,250,.2);color:var(--pur)}
+.diff-badge{display:inline-block;font-size:10px;font-weight:500;padding:1px 7px;border-radius:99px;margin-left:4px}
+.diff-easy{background:var(--grn-d);color:var(--grn)}.diff-medium{background:var(--amb-d);color:var(--amb)}.diff-hard{background:var(--red-d);color:var(--red)}
+.status-badge{font-size:11px;font-weight:500;padding:3px 10px;border-radius:99px}
+.s-locked{background:rgba(255,255,255,.06);color:var(--muted)}
+.s-active{background:var(--acc-d);color:var(--acc)}
+.s-solved{background:var(--grn-d);color:var(--grn)}
+.ctx{font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.5}
+.math-box{background:var(--surf2);border:1px solid var(--bord);border-radius:var(--r);padding:10px 16px;font-family:var(--mono);font-size:16px;color:var(--txt);text-align:center;margin-bottom:12px}
+
+/* multiple choice */
+.choices{display:flex;flex-direction:column;gap:7px;margin-bottom:10px}
+.choice-btn{background:var(--surf2);border:1px solid var(--bordb);border-radius:var(--r);color:var(--txt);font-size:14px;padding:10px 14px;text-align:left;cursor:pointer;transition:all .2s;font-family:var(--sans);display:flex;align-items:center;gap:10px;width:100%}
+.choice-btn:hover:not(:disabled){background:rgba(79,142,247,.1);border-color:var(--acc);color:var(--txt)}
+.choice-btn.correct{background:var(--grn-d);border-color:var(--grn);color:var(--grn)}
+.choice-btn.wrong{background:var(--red-d);border-color:var(--red);color:var(--red)}
+.choice-btn:disabled{cursor:default;opacity:.7}
+.choice-label{width:22px;height:22px;border-radius:50%;background:var(--surf);border:1px solid var(--bordb);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:700;flex-shrink:0;color:var(--muted)}
+
+/* hint / feedback */
+.hint-btn{background:none;border:none;color:var(--muted);font-size:12px;padding:0;margin-top:6px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-family:var(--sans)}
+.hint-btn:hover{color:var(--amb)}
+.hint-box{background:var(--amb-d);border:1px solid rgba(251,191,36,.2);border-radius:var(--r);padding:8px 12px;margin-top:8px;font-size:13px;color:var(--amb);display:none}
+.fb{border-radius:var(--r);padding:9px 12px;margin-top:8px;font-size:13px;line-height:1.5;display:none}
+.fb-ok{background:var(--grn-d);color:var(--grn);border:1px solid rgba(34,211,160,.2)}
+.fb-bad{background:var(--red-d);color:var(--red);border:1px solid rgba(248,113,113,.2)}
+.locked-row{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+
+/* end screen */
+.end-card{background:var(--surf);border:1px solid var(--bord);border-radius:var(--rl);padding:2.5rem;text-align:center}
+.end-card.win{border-color:var(--grn)}
+.end-card.lose{border-color:var(--red)}
+.end-icon{font-size:40px;display:block;margin-bottom:12px}
+.end-title{font-family:var(--mono);font-size:22px;font-weight:700;margin-bottom:6px}
+.end-sub{font-size:14px;color:var(--muted);margin-bottom:1.5rem}
+.end-score{font-family:var(--mono);font-size:48px;font-weight:700;color:var(--grn);margin:8px 0 4px}
+.end-grade{font-size:14px;color:var(--muted);margin-bottom:1.5rem}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1.5rem}
+.stat-c{background:var(--surf2);border-radius:var(--r);padding:10px}
+.stat-l{font-size:11px;color:var(--muted);margin-bottom:3px}
+.stat-v{font-family:var(--mono);font-size:18px;font-weight:700;color:var(--txt)}
+.end-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+/* leaderboard */
+.lb-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+.lb-title{font-family:var(--mono);font-size:20px;font-weight:700}
+.lb-btns{display:flex;gap:8px}
+.lb-table{width:100%;border-collapse:collapse}
+.lb-table th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding:8px 12px;text-align:left;border-bottom:1px solid var(--bord)}
+.lb-table td{font-size:13px;color:var(--txt);padding:10px 12px;border-bottom:1px solid var(--bord)}
+.lb-table tr.me td{background:rgba(79,142,247,.07)}
+.lb-table tr:last-child td{border-bottom:none}
+.rank-1{color:var(--amb);font-family:var(--mono);font-weight:700}
+.rank-2{color:var(--muted);font-family:var(--mono);font-weight:700}
+.rank-3{color:#fb923c;font-family:var(--mono);font-weight:700}
+.lb-empty{text-align:center;padding:3rem;color:var(--muted);font-size:14px}
+
+/* question editor */
+.editor-wrap{animation:fadeUp .35s ease both}
+.editor-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem}
+.editor-title{font-family:var(--mono);font-size:20px;font-weight:700}
+.q-list{display:flex;flex-direction:column;gap:.5rem;margin-bottom:1.25rem}
+.q-item{background:var(--surf);border:1px solid var(--bord);border-radius:var(--r);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.q-item-left{flex:1;min-width:0}
+.q-item-text{font-size:13px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q-item-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.q-item-btns{display:flex;gap:6px;flex-shrink:0}
+.add-form{background:var(--surf);border:1px solid var(--bordb);border-radius:var(--rl);padding:1.25rem;margin-bottom:1rem}
+.form-title{font-size:15px;font-weight:500;color:var(--txt);margin-bottom:1rem}
+.field{margin-bottom:.875rem}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em}
+.choice-fields{display:flex;flex-direction:column;gap:6px;margin-bottom:.875rem}
+.choice-row{display:flex;gap:8px;align-items:center}
+.choice-row input{flex:1}
+.choice-row .correct-toggle{width:32px;height:32px;border-radius:var(--r);flex-shrink:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--surf2);border:1px solid var(--bordb);color:var(--muted)}
+.choice-row .correct-toggle.active{background:var(--grn-d);border-color:var(--grn);color:var(--grn)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-btns{display:flex;gap:8px;margin-top:1rem}
+.pool-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem}
+.pool-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.empty-msg{text-align:center;padding:2rem;color:var(--muted);font-size:13px;background:var(--surf);border-radius:var(--r);border:1px dashed var(--bord)}
+.tag-custom{background:var(--pur-d);color:var(--pur);font-size:10px;padding:1px 6px;border-radius:99px;font-weight:500;margin-left:4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <h2 style="position:absolute;left:-9999px">AB Calculus Escape Room — 8 rooms, multiple choice, custom questions, leaderboard</h2>
+  <div id="root"></div>
+</div>
+<script>
+const BUILT_IN=[
+  {id:'b1',topic:"Limits",pill:"p-lim",diff:"easy",custom:false,
+   ctx:"",
+   math:"lim(x→3)  (x² − 9) / (x − 3)",
+   hint:"Factor: x²−9 = (x−3)(x+3). Cancel (x−3).",
+   correct:1,
+   choices:["3","6","9","Does not exist"],
+   explain:"Cancel (x−3): get x+3. Plug in 3 → 6."},
+  {id:'b2',topic:"Derivatives",pill:"p-der",diff:"easy",custom:false,
+   ctx:"",
+   math:"f(x) = 4x³ − 3x² + 7x − 2,  find f′(x)",
+   hint:"Power rule each term. Constants vanish.",
+   correct:2,
+   choices:["4x² − 3x + 7","12x³ − 6x² + 7","12x² − 6x + 7","4x² − 6x + 7"],
+   explain:"12x² − 6x + 7. The constant −2 drops out."},
+  {id:'b3',topic:"Chain rule",pill:"p-der",diff:"medium",custom:false,
+   ctx:"",
+   math:"y = (3x² + 1)⁴,  find dy/dx",
+   hint:"Outer: u⁴, inner: u=3x²+1. Multiply by inner derivative.",
+   correct:0,
+   choices:["24x(3x²+1)³","4(3x²+1)³","12x(3x²+1)³","24x(3x²+1)⁴"],
+   explain:"4(3x²+1)³ · 6x = 24x(3x²+1)³"},
+  {id:'b4',topic:"Integrals",pill:"p-int",diff:"easy",custom:false,
+   ctx:"",
+   math:"∫ (4x³ − 6x + 2) dx",
+   hint:"Reverse power rule. Don't forget +C.",
+   correct:3,
+   choices:["x⁴ − 3x + 2x + C","4x² − 6 + C","x⁴ − 3x² + C","x⁴ − 3x² + 2x + C"],
+   explain:"x⁴ − 3x² + 2x + C"},
+  {id:'b5',topic:"FTC",pill:"p-ftc",diff:"medium",custom:false,
+   ctx:"",
+   math:"∫₁⁴  (2x + 1) dx",
+   hint:"Antiderivative: x²+x. Apply F(4)−F(1).",
+   correct:2,
+   choices:["15","20","18","16"],
+   explain:"F(4)=20, F(1)=2. 20−2=18."},
+  {id:'b6',topic:"Related rates",pill:"p-rel",diff:"medium",custom:false,
+   ctx:"",
+   math:"A=πr², dA/dt=−6π. Find dr/dt when r=3.",
+   hint:"dA/dt = 2πr·(dr/dt). Plug in and solve.",
+   correct:1,
+   choices:["−2","−1","1","−3"],
+   explain:"−6π = 2π(3)·(dr/dt) → dr/dt = −1"},
+  {id:'b7',topic:"Extrema",pill:"p-opt",diff:"hard",custom:false,
+   ctx:"",
+   math:"f(x) = x³ − 3x² − 9x + 5.  Local max at x = ?",
+   hint:"Set f′=0: 3x²−6x−9=0 → (x−3)(x+1)=0. Use 2nd derivative test.",
+   correct:1,
+   choices:["x = 3","x = −1","x = 0","x = 5"],
+   explain:"f′=0 at x=3 and x=−1. f″(−1)<0 so local max at x=−1."},
+  {id:'b8',topic:"MVT",pill:"p-mvt",diff:"hard",custom:false,
+   ctx:"",
+   math:"f(x)=x²−x on [1,4]. Find c guaranteed by MVT.",
+   hint:"f′(c) = [f(4)−f(1)]/(4−1). f′(x)=2x−1.",
+   correct:3,
+   choices:["1.5","3","2","2.5"],
+   explain:"[f(4)−f(1)]/3 = 12/3 = 4. 2c−1=4 → c=2.5"},
+];
+
+const POOL=[
+  {id:'p1',topic:"Limits",pill:"p-lim",diff:"easy",custom:false,
+   ctx:"",math:"lim(x→0) sin(x)/x",hint:"This is a famous limit — memorize it!",
+   correct:0,choices:["1","0","∞","Does not exist"],explain:"lim(x→0) sin(x)/x = 1. Standard result."},
+  {id:'p2',topic:"Derivatives",pill:"p-der",diff:"easy",custom:false,
+   ctx:"",math:"f(x) = e^x + ln(x)",hint:"d/dx[eˣ]=eˣ, d/dx[ln x]=1/x.",
+   correct:2,choices:["eˣ + x","eˣ − 1/x","eˣ + 1/x","eˣ"],explain:"f′(x) = eˣ + 1/x"},
+  {id:'p3',topic:"Integrals",pill:"p-int",diff:"medium",custom:false,
+   ctx:"",math:"∫₀² (3x²) dx",hint:"Antiderivative of 3x² is x³.",
+   correct:1,choices:["6","8","12","4"],explain:"[x³]₀² = 8 − 0 = 8"},
+  {id:'p4',topic:"FTC",pill:"p-ftc",diff:"medium",custom:false,
+   ctx:"",math:"d/dx ∫₁ˣ (t² + 1) dt",hint:"FTC Part 1: derivative of integral equals integrand at x.",
+   correct:3,choices:["x³/3 + x","2x","1","x² + 1"],explain:"FTC Part 1: d/dx ∫₁ˣ f(t)dt = f(x) = x²+1"},
+  {id:'p5',topic:"Extrema",pill:"p-opt",diff:"hard",custom:false,
+   ctx:"",math:"g(x) = 2x³ − 9x² + 12x.  Local min at x = ?",hint:"Set g′=0: 6x²−18x+12=0 → (x−1)(x−2)=0. Check g″.",
+   correct:1,choices:["x = 1","x = 2","x = 0","x = 3"],
+   explain:"g″(2)=12−18=−6<0 wait — g″=12x−18. g″(2)=6>0 so local min at x=2."},
+];
+
+let customQ = [];
+try{ customQ = JSON.parse(localStorage.getItem('calc_er_custom')||'[]'); }catch{}
+function saveCustom(){ try{localStorage.setItem('calc_er_custom',JSON.stringify(customQ))}catch{} }
+function loadLB(){try{return JSON.parse(localStorage.getItem('calc_er_lb_v2')||'[]')}catch{return[]}}
+function saveLB(lb){try{localStorage.setItem('calc_er_lb_v2',JSON.stringify(lb))}catch{}}
+
+const TOTAL_TIME=480;
+let ST={name:"",questions:[],current:0,solved:[],lives:3,hints:new Set(),score:0,
+  timeLeft:TOTAL_TIME,wrongs:[],timer:null,start:0,ended:false,lastScore:0,lastGrade:""};
+
+function grade(sc){return sc>=95?'A+':sc>=88?'A':sc>=80?'A−':sc>=72?'B+':sc>=65?'B':sc>=58?'B−':'C'}
+function fmt(s){return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60}
+function uid(){return 'c'+Date.now()+Math.random().toString(36).slice(2,6)}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById(id);if(el)el.classList.add('active');
+}
+
+/* ── Build question set ── */
+function buildQSet(){
+  const all=[...BUILT_IN,...POOL,...customQ];
+  const shuffled=[...all].sort(()=>Math.random()-.5);
+  return shuffled.slice(0,8);
+}
+
+/* ── Start game ── */
+function startGame(){
+  const inp=document.getElementById('player-name');
+  ST.name=(inp&&inp.value.trim())||'Player';
+  ST.questions=buildQSet();
+  ST.current=0;ST.solved=new Array(ST.questions.length).fill(false);
+  ST.lives=3;ST.hints=new Set();ST.score=0;ST.timeLeft=TOTAL_TIME;
+  ST.wrongs=new Array(ST.questions.length).fill(0);
+  ST.timer=null;ST.start=Date.now();ST.ended=false;
+  buildGameScreen();showScreen('game-screen');startTimer();
+}
+
+function startTimer(){
+  ST.timer=setInterval(()=>{if(ST.ended)return;ST.timeLeft--;updateHUD();if(ST.timeLeft<=0)endGame(false,'time');},1000);
+}
+
+function updateHUD(){
+  const t=document.getElementById('hud-time');
+  if(t){t.textContent=fmt(ST.timeLeft);t.className='hc-val'+(ST.timeLeft<90?' danger':ST.timeLeft<180?' warn':'');}
+  const sc=document.getElementById('hud-score');if(sc)sc.textContent=ST.score;
+  const lv=document.getElementById('hud-lives');
+  if(lv){lv.innerHTML='';for(let i=0;i<3;i++){const ic=document.createElement('i');ic.className='ti ti-heart lv'+(i>=ST.lives?' lost':'');lv.appendChild(ic);}}
+  const pr=document.getElementById('hud-prog');if(pr)pr.textContent=ST.solved.filter(Boolean).length+'/'+ST.questions.length;
+  rebuildMap();
+}
+
+function rebuildMap(){
+  const old=document.getElementById('smap');if(!old)return;
+  const m=buildMap();m.id='smap';old.replaceWith(m);
+}
+
+function buildMap(){
+  const w=document.createElement('div');w.className='smap';
+  ST.questions.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='sdot'+(ST.solved[i]?' done':i===ST.current?' active':'');
+    d.textContent=ST.solved[i]?'✓':(i+1);w.appendChild(d);
+    if(i<ST.questions.length-1){const l=document.createElement('div');l.className='sline'+(ST.solved[i]?' done':'');w.appendChild(l);}
+  });
+  return w;
+}
+
+function buildCard(i){
+  const p=ST.questions[i];
+  const isSolved=ST.solved[i],isActive=i===ST.current&&!ST.ended,isLocked=i>ST.current;
+  const card=document.createElement('div');
+  card.className='pcard anim'+(isSolved?' solved-c':isActive?' active-c':isLocked?' locked-c':'');
+  card.id='card-'+i;
+  const sb=isSolved?`<span class="status-badge s-solved"><i class="ti ti-check"></i> Solved</span>`
+    :isActive?`<span class="status-badge s-active"><i class="ti ti-brain"></i> Active</span>`
+    :isLocked?`<span class="status-badge s-locked"><i class="ti ti-lock"></i> Locked</span>`
+    :`<span class="status-badge s-locked"><i class="ti ti-lock"></i> Locked</span>`;
+  card.innerHTML=`
+    <div class="card-top">
+      <div class="card-meta">
+        <div class="card-num">Q${i+1}</div>
+        <span class="topic-pill ${p.pill}">${p.topic}</span>
+      </div>
+      <div><span class="diff-badge diff-${p.diff}">${p.diff.toUpperCase()}</span></div>
+    </div>
+    ${isActive?`
+      <div class="ctx">${p.ctx}</div>
+      <div class="math-box">${p.math}</div>
+      <div class="choices" id="choices-${i}"></div>
+      <button class="hint-btn" onclick="toggleHint(${i})"><i class="ti ti-bulb"></i> Hint</button>
+      <div class="hint-box" id="hint-${i}">${p.hint}</div>
+      <div class="fb" id="fb-${i}"></div>
+    `:`<div class="locked-row"><i class="ti ti-lock"></i> ${isLocked?'Answer the previous question first.':'Already solved!'}</div>`}
+    ${sb}
+  `;
+  if(isActive){
+    const ch=card.querySelector(`#choices-${i}`);
+    p.choices.forEach((c,j)=>{
+      const b=document.createElement('button');
+      b.className='choice-btn';
+      b.innerHTML=`<span class="choice-label">${String.fromCharCode(65+j)}</span><span>${c}</span>`;
+      b.onclick=()=>answerQuestion(i,j);
+      ch.appendChild(b);
+    });
+  }
+  return card;
+}
+
+function toggleHint(i){
+  const h=document.getElementById(`hint-${i}`);
+  if(h){h.style.display=h.style.display==='none'?'block':'none';ST.hints.add(i);}
+}
+
+function answerQuestion(i,choiceIdx){
+  const p=ST.questions[i];
+  if(ST.solved[i])return;
+  const isCorrect=choiceIdx===p.correct;
+  ST.wrongs[i]++;
+  const ch=document.querySelectorAll(`#choices-${i} .choice-btn`);
+  ch.forEach((b,j)=>{b.disabled=true;if(j===p.correct)b.classList.add('correct');if(j===choiceIdx&&!isCorrect)b.classList.add('wrong');});
+  const fb=document.getElementById(`fb-${i}`);
+  if(fb){
+    fb.className='fb'+(isCorrect?' fb-ok':' fb-bad');
+    fb.textContent=isCorrect?`✓ Correct! ${p.explain}`:`✗ Wrong. ${p.explain}`;
+    fb.style.display='block';
+  }
+  if(isCorrect){
+    ST.solved[i]=true;
+    const pts=ST.wrongs[i]===1?25:ST.wrongs[i]===2?15:5;
+    ST.score+=pts;
+    setTimeout(()=>{
+      if(i<ST.questions.length-1){ST.current=i+1;buildGameScreen();}
+      else{endGame(true,'done');}
+      updateHUD();
+    },1500);
+  }else if(ST.lives>1){
+    ST.lives--;updateHUD();
+    setTimeout(()=>{ch.forEach(b=>b.disabled=false);ch.forEach(b=>b.classList.remove('wrong','correct'));fb.style.display='none';},1500);
+  }else{
+    endGame(false,'lives');
+  }
+}
+
+function buildGameScreen(){
+  const cards=[];
+  for(let i=0;i<ST.questions.length;i++){cards.push(buildCard(i).outerHTML);}
+  const scr=document.getElementById('game-screen');if(!scr)return;
+  scr.innerHTML=`
+    <div class="hud">
+      <div class="hc"><div class="hc-label">Time</div><div class="hc-val" id="hud-time">${fmt(ST.timeLeft)}</div></div>
+      <div class="hc"><div class="hc-label">Score</div><div class="hc-val" id="hud-score">${ST.score}</div></div>
+      <div class="hc"><div class="hc-label">Lives</div><div class="lives" id="hud-lives"></div></div>
+      <div class="hc"><div class="hc-label">Progress</div><div class="hc-val" id="hud-prog">${ST.solved.filter(Boolean).length}/${ST.questions.length}</div></div>
+    </div>
+    <div id="smap"></div>
+    <div id="cards-container">${cards.map(c=>`<div>${c}</div>`).join('')}</div>
+  `;
+  updateHUD();
+}
+
+function endGame(won,reason){
+  if(ST.ended)return;
+  ST.ended=true;
+  clearInterval(ST.timer);
+  ST.lastScore=ST.score;
+  ST.lastGrade=grade(ST.score);
+  const lb=loadLB();
+  lb.push({name:ST.name,score:ST.score,date:new Date().toISOString()});
+  lb.sort((a,b)=>b.score-a.score);
+  saveLB(lb.slice(0,50));
+  const msgMap={time:'Time ran out!',lives:'No lives left!',done:'Escape complete!'};
+  const msg=msgMap[reason]||'Game over.';
+  const scr=document.getElementById('end-screen');if(!scr)return;
+  const solved=ST.solved.filter(Boolean).length;
+  const accuracy=solved>0?Math.round(100*solved/(ST.wrongs.reduce((a,b)=>a+b,0)+solved)):0;
+  scr.innerHTML=`
+    <div class="end-card ${won?'win':'lose'}">
+      <i class="ti ti-trophy end-icon"></i>
+      <h2 class="end-title">${won?'Escape!':'Trapped.'}</h2>
+      <p class="end-sub">${msg}</p>
+      <div class="end-score">${ST.lastScore}</div>
+      <div class="end-grade">Grade: <strong>${ST.lastGrade}</strong></div>
+      <div class="stats-grid">
+        <div class="stat-c"><div class="stat-l">Solved</div><div class="stat-v">${solved}/8</div></div>
+        <div class="stat-c"><div class="stat-l">Accuracy</div><div class="stat-v">${accuracy}%</div></div>
+        <div class="stat-c"><div class="stat-l">Time Used</div><div class="stat-v">${fmt(TOTAL_TIME-ST.timeLeft)}</div></div>
+      </div>
+      <div class="end-btns">
+        <button onclick="showScreen('lb-screen');buildLeaderboard()">Leaderboard</button>
+        <button class="ghost" onclick="showScreen('splash-screen')">Play Again</button>
+      </div>
+    </div>
+  `;
+  showScreen('end-screen');
+}
+
+function buildLeaderboard(){
+  const lb=loadLB();
+  const scr=document.getElementById('lb-screen');if(!scr)return;
+  scr.innerHTML=`
+    <div class="lb-header">
+      <h2 class="lb-title">Leaderboard</h2>
+      <div class="lb-btns">
+        <button class="sm ghost" onclick="buildLeaderboard()"><i class="ti ti-refresh"></i></button>
+        <button class="sm ghost" onclick="showScreen('splash-screen')"><i class="ti ti-home"></i></button>
+      </div>
+    </div>
+    ${lb.length>0?`
+      <table class="lb-table">
+        <thead><tr><th>Rank</th><th>Name</th><th>Score</th><th>Grade</th></tr></thead>
+        <tbody>${lb.map((e,i)=>`<tr ${e.name===ST.name?'class="me"':''}><td><span class="rank-${Math.min(i+1,3)}">#${i+1}</span></td><td>${e.name}</td><td>${e.score}</td><td>${grade(e.score)}</td></tr>`).join('')}</tbody>
+      </table>
+    `:`<div class="lb-empty">No scores yet. Play a game!</div>`}
+  `;
+}
+
+function buildEditor(){
+  const scr=document.getElementById('editor-screen');if(!scr)return;
+  scr.innerHTML=`
+    <div class="editor-wrap">
+      <div class="editor-header">
+        <h2 class="editor-title">Question Editor</h2>
+        <button class="sm ghost" onclick="showScreen('splash-screen')"><i class="ti ti-x"></i></button>
+      </div>
+      <div class="add-form">
+        <div class="form-title">Add Custom Question</div>
+        <div class="field">
+          <label>Question (Math)</label>
+          <textarea id="eq-input" placeholder="e.g., f(x) = x²"></textarea>
+        </div>
+        <div class="field">
+          <label>Topic</label>
+          <select id="topic-input">
+            <option value="Limits">Limits</option>
+            <option value="Derivatives">Derivatives</option>
+            <option value="Chain rule">Chain rule</option>
+            <option value="Integrals">Integrals</option>
+            <option value="FTC">FTC</option>
+            <option value="Related rates">Related rates</option>
+            <option value="Extrema">Extrema</option>
+            <option value="MVT">MVT</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Difficulty</label>
+          <select id="diff-input">
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Hint (optional)</label>
+          <textarea id="hint-input" placeholder="Helpful clue..."></textarea>
+        </div>
+        <div class="field">
+          <label>Answer Choices</label>
+          <div class="choice-fields" id="choices-input"></div>
+        </div>
+        <div class="field">
+          <label>Explanation</label>
+          <textarea id="explain-input" placeholder="Why is this correct?"></textarea>
+        </div>
+        <div class="form-btns">
+          <button onclick="addCustomQuestion()"><i class="ti ti-plus"></i> Add Question</button>
+          <button class="ghost" onclick="resetEditorForm()"><i class="ti ti-refresh"></i> Clear</button>
+        </div>
+      </div>
+      <div class="pool-header">
+        <div class="pool-label">Your Custom Questions (${customQ.length})</div>
+      </div>
+      <div class="q-list" id="custom-list"></div>
+    </div>
+  `;
+  for(let i=0;i<4;i++){
+    const ch=document.getElementById('choices-input');
+    const r=document.createElement('div');r.className='choice-row';
+    r.innerHTML=`<input type="text" class="choice-${i}" placeholder="Choice ${String.fromCharCode(65+i)}"><button class="correct-toggle" data-idx="${i}" onclick="setCorrect(${i})"><i class="ti ti-check"></i></button>`;
+    ch.appendChild(r);
+  }
+  refreshCustomList();
+}
+
+function setCorrect(idx){
+  document.querySelectorAll('.correct-toggle').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`.correct-toggle[data-idx="${idx}"]`).classList.add('active');
+}
+
+function addCustomQuestion(){
+  const eq=document.getElementById('eq-input').value.trim();
+  const topic=document.getElementById('topic-input').value;
+  const diff=document.getElementById('diff-input').value;
+  const hint=document.getElementById('hint-input').value.trim()||'';
+  const explain=document.getElementById('explain-input').value.trim()||'Correct!';
+  const choices=[...document.querySelectorAll('.choice-fields input')].map(i=>i.value.trim());
+  const active=document.querySelector('.correct-toggle.active');
+  if(!eq||choices.some(c=>!c)){alert('Fill all fields!');return;}
+  const correct=active?parseInt(active.dataset.idx):0;
+  const topicMap={Limits:'p-lim',Derivatives:'p-der','Chain rule':'p-der',Integrals:'p-int',FTC:'p-ftc','Related rates':'p-rel',Extrema:'p-opt',MVT:'p-mvt'};
+  customQ.push({id:uid(),topic,pill:topicMap[topic]||'p-cus',diff,custom:true,ctx:'',math:eq,hint,correct,choices,explain});
+  saveCustom();buildEditor();
+}
+
+function resetEditorForm(){
+  document.getElementById('eq-input').value='';
+  document.getElementById('hint-input').value='';
+  document.getElementById('explain-input').value='';
+  document.querySelectorAll('.choice-fields input').forEach(i=>i.value='');
+  document.querySelectorAll('.correct-toggle').forEach(b=>b.classList.remove('active'));
+}
+
+function refreshCustomList(){
+  const list=document.getElementById('custom-list');if(!list)return;
+  if(customQ.length===0){list.innerHTML='<div class="empty-msg"><i class="ti ti-inbox"></i> No custom questions yet.</div>';return;}
+  list.innerHTML=customQ.map((q,i)=>`
+    <div class="q-item">
+      <div class="q-item-left">
+        <div class="q-item-text">${q.math}<span class="tag-custom">CUSTOM</span></div>
+        <div class="q-item-meta">${q.topic} • ${q.diff}</div>
+      </div>
+      <div class="q-item-btns">
+        <button class="sm ghost" onclick="deleteCustomQuestion(${i})"><i class="ti ti-trash"></i></button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function deleteCustomQuestion(i){
+  if(confirm('Delete this question?')){customQ.splice(i,1);saveCustom();buildEditor();}
+}
+
+function buildSplashScreen(){
+  const scr=document.getElementById('splash-screen');if(!scr)return;
+  scr.innerHTML=`
+    <div class="splash">
+      <i class="ti ti-brain splash-icon"></i>
+      <h1 class="splash-title">AB <span>Calc</span> Room</h1>
+      <p class="splash-sub">8 questions • 8 minutes • No shortcuts<br/>Beat the clock and master calculus!</p>
+      <div class="feat-grid">
+        <div class="feat"><i class="ti ti-clock"></i><div class="feat-t">8 Min Race</div><div class="feat-d">Speed & strategy</div></div>
+        <div class="feat"><i class="ti ti-trophy"></i><div class="feat-t">Leaderboard</div><div class="feat-d">Climb the ranks</div></div>
+        <div class="feat"><i class="ti ti-pencil"></i><div class="feat-t">Custom Q</div><div class="feat-d">Build your own</div></div>
+      </div>
+      <div class="name-row">
+        <input type="text" id="player-name" placeholder="Your name...">
+      </div>
+      <div class="splash-btns">
+        <button onclick="startGame()"><i class="ti ti-play"></i> Play</button>
+        <button class="ghost" onclick="showScreen('editor-screen');buildEditor()"><i class="ti ti-pencil"></i> Editor</button>
+        <button class="ghost" onclick="showScreen('lb-screen');buildLeaderboard()"><i class="ti ti-trophy"></i> Scores</button>
+      </div>
+    </div>
+  `;
+}
+
+function init(){
+  const root=document.getElementById('root');root.innerHTML=`
+    <div id="splash-screen" class="screen active"></div>
+    <div id="game-screen" class="screen"></div>
+    <div id="end-screen" class="screen"></div>
+    <div id="lb-screen" class="screen"></div>
+    <div id="editor-screen" class="screen"></div>
+  `;
+  buildSplashScreen();
+}
+
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
